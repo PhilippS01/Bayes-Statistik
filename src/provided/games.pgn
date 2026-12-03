@@ -1,0 +1,66 @@
+[Event "Rschach Game"]
+[White "new"]
+[Black "base"]
+[TimeControl "0.25+0.01"]
+[Result "1/2-1/2"]
+[Termination "Draw by 3-fold repetition"]
+[SetUp "1"]
+[FEN "rn2kb1r/pp3ppp/2p1pn2/3p3b/8/1P1P1NPP/PBPqPPB1/RN2K2R w KQkq - 0 9"]
+
+9. Nbxd2 Bxf3 10. Nxf3 Nbd7 11. O-O Bd6 12. e4 dxe4 13. dxe4 Nxe4 14. Bxg7 Rg8 15. Bb2 O-O-O 16. Rad1 h6 17. Nd4 Ndc5 18. b4 Na4 19. Bxe4 Nxb2 20. Rb1 Bxg3 21. Nb3 Be5 22. Kh1 f5 23. Bg2 Nc4 24. Nc5 Nd2 25. Rbe1 Nxf1 26. Rxe5 Rd1 27. Bf3 Ra1 28. Nd3 Nd2 29. Re1 Rxa2 30. Bh5 Rxc2 31. Rxe6 Ne4 32. Rxh6 Nxf2 33. Nxf2 Rxf2 34. Rf6 Rf1 35. Kh2 Kb8 36. Bg4 Rg5 37. Rf8 Kc7 38. Kg3 Rb1 39. Kf4 Rg7 40. Bxf5 Rxb4 41. Ke5 Rg1 42. Rf7 Kb6 43. Kf6 Rh4 44. Rd7 Rh6 45. Kf7 Rg5 46. Bg4 Rh7 47. Kf6 Rxd7 48. Bxd7 Rg3 49. Bf5 Rg8 50. Kf7 Rd8 51. Kg7 Kc5 52. Be4 Kd4 53. Bb1 Kc3 54. Bg6 Kb2 55. Kf6 Rd6 56. Kg7 Rxg6 57. Kxg6 c5 58. h4 c4 59. h5 c3 60. h6 c2 61. h7 c1=Q 62. h8=Q Qc3 63. Qd8 Qg3 64. Kf7 Qf2 65. Kg7 Qf4 66. Qd5 Qb4 67. Qg2 Kb3 68. Qd5 Ka3 69. Kf6 Kb2 70. Qg2 Kb3 71. Qd5 Ka3 72. Ke5 Kb2 73. Qg2 Kb3 74. Qg8 Kc2 75. Qb8 a6 76. Qa7 Kd3 77. Qb8 Qd4 78. Ke6 Qg4 79. Ke7 Qg7 80. Ke6 Qg6 81. Ke7 Qh7 82. Kf6 Qh4 83. Kf7 Qc4 84. Kg7 Qd4 85. Kg6 Qe4 86. Kg5 Qg2 87. Kh4 Qf2 88. Kh3 Qe3 89. Kg2 Qe4 90. Kg3 Qg6 91. Kh2 Qh6 92. Kg2 Qg5 93. Kh2 Qh5 94. Kg3 Qg5 95. Kh2 Qh4 96. Kg2 Qe4 97. Kg3 Qg6 98. Kh2 Qh6 99. Kg1 Qe3 100. Kg2 Qe4 1/2-1/2
+
+[Event "Rschach Game"]
+[White "base"]
+[Black "new"]
+[TimeControl "0.25+0.01"]
+[Result "1/2-1/2"]
+[Termination "Draw by max moves exceeded"]
+[SetUp "1"]
+[FEN "rn2kb1r/pp3ppp/2p1pn2/3p3b/8/1P1P1NPP/PBPqPPB1/RN2K2R w KQkq - 0 9"]
+
+9. Nbxd2 Bg6 10. c4 Bb4 11. O-O O-O 12. a3 Be7 13. Ne5 Nbd7 14. e4 Nxe5 15. Bxe5 Nd7 16. d4 Nxe5 17. dxe5 d4 18. b4 f6 19. Nf3 Bxe4 20. Nxd4 Bd3 21. Rfc1 Kf7 22. Rc3 fxe5 23. Nxc6 bxc6 24. Rxd3 Rac8 25. Re1 Bf6 26. Rd7 Kg8 27. Rxa7 Ra8 28. Rd7 Rxa3 29. Bxc6 Rc3 30. Bb5 Rc2 31. Red1 Bg5 32. h4 Bh6 33. Re1 Rfxf2 34. Bc6 Rfe2 35. Rd8 Kf7 36. Rf1 Bf4 37. gxf4 e4 38. Ra1 Rg2 39. Kf1 Rgf2 40. Ke1 Rxf4 41. Ra7 Kg6 42. Be8 Kf5 43. Rf7 Ke5 44. Rc8 Rxh4 45. Kd1 Rg2 46. Ke1 Rh1 47. Rf1 Rhh2 48. Bf7 Ra2 49. Bh5 Kd4 50. Bd1 Kc3 51. b5 Rab2 52. Rg1 Kb4 53. b6 g6 54. b7 Kc3 55. b8=Q Rxb8 56. Rxb8 Kxc4 57. Bb3 Kc5 58. Re8 e5 59. Rxe5 Kc6 60. Rxe4 Rb2 61. Rb4 Kc7 62. Rgg4 Rb1 63. Kf2 Kd6 64. Bg8 Rh1 65. Rb7 Kc6 66. Rxh7 Rxh7 67. Rxg6 Kd7 68. Bxh7 Ke7 69. Kf3 Kd8 70. Kg4 Ke8 71. Kg5 Ke7 72. Kh6 Kd8 73. Kg7 Kd7 74. Kf8 Kc7 75. Rg7 Kd6 76. Be4 Ke5 77. Re7 Kd4 78. Bf5 Kc5 79. Rc7 Kd6 80. Rf7 Ke5 81. Bh3 Kd4 82. Rd7 Kc4 83. Rc7 Kd3 84. Bg2 Ke3 85. Kg7 Kf2 86. Rc2 Ke3 87. Rc5 Kd4 88. Rd5 Kc4 89. Rd6 Kc5 90. Rc6 Kd4 91. Bh3 Kd5 92. Rc7 Kd6 93. Rd7 Kc6 94. Kg8 Kc5 95. Rc7 Kb6 96. Rf7 Kc5 97. Rc7 Kd4 98. Kf7 Kd3 99. Kg7 Ke3 100. Rb7 Ke4 101. Rd7 Kf4 102. Rd4 Kf3 103. Kg6 Kg3 104. Rd3 Kf4 105. Kf6 Ke4 106. Bf5 Kf4 107. Rd4 Ke3 108. Ra4 Ke2 109. Rb4 Kd2 110. Kg7 Kc3 111. Rb7 Kd4 112. Bh3 Kd5 113. Bg2 Ke6 114. Rb6 Kf5 115. Rb5 Ke6 116. Kg8 Kf6 117. Rb7 Kg6 118. Kf8 1/2-1/2
+
+[Event "Rschach Game"]
+[White "new"]
+[Black "base"]
+[TimeControl "0.25+0.01"]
+[Result "1/2-1/2"]
+[Termination "Draw by 3-fold repetition"]
+[SetUp "1"]
+[FEN "rn1qk2r/pb1pbppp/1p2pn2/8/Q1P5/5NP1/PP2PPBP/RNB2RK1 w kq - 2 9"]
+
+9. Ne5 Bxg2 10. Kxg2 Qc7 11. Nd3 Qc6 12. Qxc6 Nxc6 13. Nc3 O-O 14. Be3 d5 15. cxd5 exd5 16. Nb5 Ng4 17. Nc7 Rad8 18. Rac1 Nb4 19. Nxb4 Bxb4 20. Rfd1 Nf6 21. Bg5 Be7 22. b3 d4 23. Nb5 Rd5 24. Bxf6 Bxf6 25. Nxa7 Ra5 26. Rc7 Rxa2 27. Nc6 Rxe2 28. Rb7 Kh8 29. Nxd4 Rb2 30. Nb5 Rxb3 31. Rxb6 Be5 32. Rd7 Rb1 33. Rbb7 Rb2 34. Rxf7 Rxf7 35. Rxf7 Kg8 36. Rb7 h6 37. h4 Bd4 38. Kh3 Bxf2 39. Kg4 Bd4 40. Rd7 h5 41. Kf4 Bf6 42. Nd6 Kh7 43. Ne4 Rb4 44. Ke3 Be5 45. Rd5 Rb3 46. Kf2 Rb2 47. Kf1 Rb1 48. Kg2 Ba1 49. Rxh5 Kg8 50. Rd5 Rb2 51. Kf3 Rc2 52. Rd8 Kf7 53. Kg4 Rc4 54. Kf5 g6 55. Kf4 Bd4 56. Kg4 Bf6 57. Rd7 Ke8 58. Rd6 Rxe4 59. Kf3 Re1 60. Kf2 Be7 61. Rxg6 Rd1 62. Rg4 Kf7 63. Ra4 Bc5 64. Ke2 Rb1 65. Rc4 Bd6 66. g4 Bg3 67. h5 Be5 68. Rc8 Kg7 69. Ke3 Rb2 70. Re8 Kf6 71. Rf8 Ke7 72. Ra8 Bc7 73. Kd3 Be5 74. Ke4 Bb8 75. h6 Kf7 76. Kd4 Kg6 77. Ra6 Kg5 78. h7 Rd2 79. Ke4 Rd8 80. Kf3 Rf8 81. Kg2 Rh8 82. Ra5 Kh6 83. Rh5 Kg6 84. Rb5 Kxh7 85. Rh5 Kg7 86. Rd5 Rh2 87. Kf3 Kg6 88. Rb5 Bd6 89. Ra5 Rb2 90. Ra6 Rd2 91. Rb6 Kf7 92. Rb7 Ke6 93. Ke3 Ra2 94. Rg7 Be5 95. Rg8 Kd5 96. Kd3 Ra3 97. Kc2 Ke4 98. Rf8 Ra2 99. Kb3 Rb2 100. Kc4 Rg2 101. Rg8 Kf3 102. Rf8 Bf4 103. Rg8 Rg3 104. Kd3 Kg2 105. Ke4 Bc7 106. g5 Bb6 107. g6 Rg5 108. Kf4 Rg3 109. Kf5 Bd4 110. Ke6 Bf2 111. Kf7 Rf3 112. Ke6 Bd4 113. Kd5 Rd3 114. Kc4 Rd1 115. g7 Be5 116. Kc5 Rd7 117. Kb6 Bd4 118. Kc6 Ra7 119. Rd8 Bxg7 120. Rd7 Ra6 121. Kb7 Rg6 122. Rd2 Kf1 123. Rd1 Ke2 124. Rc1 Be5 125. Rb1 Kf2 126. Rc1 Rg3 127. Rc2 Ke1 128. Rc1 Kd2 129. Rc8 Rg1 130. Kc6 Ke1 131. Kd5 Bf4 132. Ke6 Rg5 133. Kf6 Rd5 134. Rc2 Bg5 135. Kg7 Bf4 136. Rc8 Rb5 137. Kg6 Rb6 138. Kf5 Bg3 139. Rc5 Rb8 140. Rd5 Rb4 141. Rd8 Rb5 142. Kg6 Be5 143. Rc8 Rb1 144. Re8 Rb6 145. Kf5 Kf2 146. Kxe5 Kg2 147. Rg8 Kf1 148. Kf5 Ke2 149. Kg5 Rb1 150. Kg6 Rg1 151. Kf7 Rxg8 152. Kxg8 Kf3 153. Kf7 Ke2 154. Ke7 Kd1 155. Kd6 Ke2 156. Kd5 Ke3 157. Kc4 Kf3 158. Kb4 Kg2 159. Kc5 Kf3 160. Kd4 Kg2 161. Kd3 Kf3 162. Kd4 Kf4 163. Kc5 Kf3 164. Kd4 1/2-1/2
+
+[Event "Rschach Game"]
+[White "base"]
+[Black "new"]
+[TimeControl "0.25+0.01"]
+[Result "1/2-1/2"]
+[Termination "Draw by 3-fold repetition"]
+[SetUp "1"]
+[FEN "rn1qk2r/pb1pbppp/1p2pn2/8/Q1P5/5NP1/PP2PPBP/RNB2RK1 w kq - 2 9"]
+
+9. Nc3 Bc6 10. Qb3 d6 11. Bg5 O-O 12. Nd4 Bxg2 13. Kxg2 e5 14. Nf5 Nc6 15. Nxe7 Nxe7 16. e4 Kh8 17. Bxf6 gxf6 18. Qa3 f5 19. Rad1 fxe4 20. Rxd6 Qc7 21. Re1 e3 22. fxe3 Qxc4 23. e4 Nc6 24. Qb3 Qxb3 25. axb3 Nd4 26. Nd5 Rfc8 27. Rd7 Rc2 28. Kh3 Nf3 29. Rf1 Rxh2 30. Kg4 Nd4 31. Kg5 Rg8 32. Kf6 Rxg3 33. Kxe5 Rd2 34. Rfxf7 Rg5 35. Kf4 Ne6 36. Kf3 Rh2 37. Rxa7 Rh3 38. Kf2 Rh2 39. Kf1 Rh1 40. Ke2 Rh2 41. Kd3 Nc5 42. Ke3 Rh3 43. Rf3 Rgg3 44. Ra8 Kg7 45. Raf8 Nxb3 46. R8f7 Kh8 47. Nxb6 Rxf3 48. Rxf3 Rh2 49. Nc4 Kg7 50. Rf5 Kg8 51. Rf6 Rc2 52. Rc6 Rg2 53. Rb6 Kg7 54. Rb7 Kh6 55. Rf7 Kg6 56. Rb7 Nc5 57. Rc7 Nb3 58. Rb7 Nc5 59. Rb6 Kf7 60. Nd6 Kg7 61. Kd4 Rc2 62. Nf5 Kf7 63. Kd5 Nd3 64. b3 Nf4 65. Kd6 Rd2 66. Kc6 Rc2 67. Kd7 Ra2 68. Rb8 Ne6 69. Nd6 Kf6 70. e5 Kxe5 71. Rb5 Kf6 72. Rf5 Kg6 73. Kxe6 Re2 74. Kd7 Re3 75. b4 Re1 76. b5 Rb1 77. Rd5 Kg7 78. Kc7 Rc1 79. Kb7 Re1 80. b6 Rb1 81. Rg5 Kf8 82. Re5 Kg8 83. Re8 Kg7 84. Re7 Kg8 85. Re8 Kg7 86. Kc7 Rc1 87. Kd7 Ra1 88. b7 Rb1 89. b8=Q Rxb8 90. Rxb8 Kf6 91. Re8 h5 92. Kd8 h4 93. Rh8 Kg5 94. Nc4 Kg4 95. Ne5 Kg3 96. Rg8 Kf2 97. Rf8 Kg2 98. Rg8 Kf2 99. Ng4 Kf3 100. Nh2 Kf2 101. Rh8 Kg3 102. Nf1 Kg2 103. Ne3 Kg3 104. Nf5 Kf4 105. Nxh4 Kg5 106. Nf3 Kf4 107. Rf8 Ke4 108. Nd2 Kd3 109. Nf1 Kc2 110. Rf6 Kb2 111. Rb6 Kc3 112. Ra6 Kd3 113. Re6 Kd4 114. Rd6 Kc4 115. Ra6 Kc3 116. Rc6 Kd3 117. Rd6 Kc3 118. Rf6 Kb2 119. Ke7 Kc3 120. Rc6 Kd3 121. Rd6 Kc4 122. Kd8 Kc3 123. Rc6 Kd3 124. Rd6 Kc3 1/2-1/2
+
+[Event "Rschach Game"]
+[White "new"]
+[Black "base"]
+[TimeControl "0.25+0.01"]
+[Result "1-0"]
+[Termination "White mates"]
+[SetUp "1"]
+[FEN "r2qkb1r/pppn2pp/3p1nb1/3Pp1B1/2P1p3/2N3N1/PP3PPP/R2QKB1R w KQkq - 8 9"]
+
+9. Qa4 Be7 10. Bxf6 gxf6 11. Ngxe4 f5 12. Nd2 O-O 13. Be2 Nc5 14. Qa3 e4 15. b4 Nd3 16. Bxd3 exd3 17. O-O Kh8 18. Nf3 Bh5 19. Rad1 Bxf3 20. gxf3 Bh4 21. Kh1 Qg5 22. Nb5 a6 23. Nxc7 Qf4 24. Qxd3 Rab8 25. Ne6 Qe5 26. Nxf8 Rxf8 27. c5 dxc5 28. bxc5 Rd8 29. c6 bxc6 30. Qc4 Qf6 31. dxc6 Rc8 32. c7 a5 33. Rb1 Bg5 34. Rb8 Qf8 35. Qe6 Kg7 36. Rxc8 Qxc8 37. Qxc8 Be7 38. Rg1 Bg5 39. Qd7 Kh6 40. c8=Q a4 41. Qf8 Kh5 42. Qxh7 Bh6 43. Qfxh6 1-0
+
+[Event "Rschach Game"]
+[White "base"]
+[Black "new"]
+[TimeControl "0.25+0.01"]
+[Result "1/2-1/2"]
+[Termination "Draw by 3-fold repetition"]
+[SetUp "1"]
+[FEN "r2qkb1r/pppn2pp/3p1nb1/3Pp1B1/2P1p3/2N3N1/PP3PPP/R2QKB1R w KQkq - 8 9"]
+
+9. Ngxe4 Bxe4 10. Nxe4 Be7 11. Nxf6 Bxf6 12. Bxf6 Qxf6 13. Qh5 g6 14. Qf3 Qxf3 15. gxf3 O-O 16. Be2 Rf4 17. O-O Kh8 18. b4 Nb6 19. Rac1 a6 20. Rfd1 Nd7 21. a3 b6 22. Rc2 Nf6 23. Kg2 g5 24. b5 axb5 25. cxb5 Ra7 26. Rc3 Rfa4 27. Rdd3 Nh5 28. Kg1 Nf4 29. Rd2 Rd4 30. Rb2 Nxe2 31. Rxe2 Rxd5 32. Rb2 Rd1 33. Kg2 Ra1 34. Rbb3 Kg7 35. Rc6 h5 36. Rbc3 Kg6 37. Rxc7 Rxc7 38. Rxc7 Kf5 39. Rf7 Ke6 40. Rg7 g4 41. fxg4 hxg4 42. Rxg4 Rxa3 43. Rb4 Ra1 44. f4 exf4 45. Kf3 Rf1 46. Kg2 Rc1 47. Rxf4 Rb1 48. Rg4 Rxb5 49. Rg7 Rb2 50. Kh3 Kd5 51. Rc7 Kd4 52. Rc6 Kd5 53. Rc8 Kd4 54. Rc6 Kd5 55. Rc8 Re2 56. Rb8 Kc6 57. Kg3 Kb5 58. Rb7 Kc6 59. Rb8 Rd2 60. Rc8 Kb5 61. h4 Rd3 62. Kf4 Rd1 63. h5 Rh1 64. Kg5 Ka6 65. Rd8 Rg1 66. Kf6 Rf1 67. Kg6 Rg1 68. Kf6 Rf1 69. Kg7 Rg1 70. Kf6 1/2-1/2
+

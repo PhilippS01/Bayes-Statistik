@@ -1,7 +1,10 @@
 library(Rschach)
 
 # Read the opening book (character vector of FEN string)
-book <- read.csv("8moves_v3.epd", head = FALSE)[[1]]
+book <- read.csv(
+  here::here("data", "8moves_v3.epd"),
+  header = FALSE
+)[[1]]
 
 # Print the first 8 string
 head(book, 8)
@@ -31,4 +34,7 @@ e.new$params()
 (games <- play.tournament(e.base, e.new, book = book, nr_rounds = 3L))
 
 # Same tournament to file in PGN format
-pgn(games, file = "games.pgn")
+pgn(
+  games,
+  file = here::here("src", "provided", "games.pgn")
+)
