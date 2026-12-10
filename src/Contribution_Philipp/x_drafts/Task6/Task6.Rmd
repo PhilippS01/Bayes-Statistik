@@ -112,7 +112,7 @@ We manually explore different LMR slope values while keeping all other engine pa
 
 ### Experiment Settings
 
-We conduct two separate explorations, each starting from the default LMR slope of 0. Within each exploration, an accepted candidate becomes the new reference configuration for subsequent comparisons.
+We conduct two separate explorations, each starting from the default LMR slope of 0. Within each exploration, an accepted candidate becomes the new reference configuration for subsequent comparisons. We initially explore parameter values between 0 and 1, without assuming that this interval represents the full parameter range or contains the global optimum.
 
 ```{r}
 # Initial best configuration (default LMR slope)
@@ -191,6 +191,6 @@ knitr::kable(
 )
 ```
 
-The manual experiments suggest that LMR slope values around 0.4–0.6 are particularly promising, while values closer to the boundaries generally showed less convincing results. However, the limited number of games and the very short time control introduce substantial uncertainty.
+Within the explored range of 0 to 1, LMR slope values of 0.5 and 0.6 showed promising results and were accepted against the default configuration. A value of 0.4 also showed positive, but inconclusive, evidence. However, the limited number of games and the very short time control introduce substantial uncertainty.
 
-Overall, the results suggest a potentially favorable region in the middle of the explored parameter range, although the exact shape of the performance function remains unknown. We therefore retain the range from 0 to 1 for the automated Bayesian optimization in Task 8.
+These experiments provide an initial understanding of the parameter's behavior within the investigated range, rather than identifying a global optimum. The results can serve as a starting point for the automated Bayesian optimization in Task 8, where an appropriate search range will be determined separately.
