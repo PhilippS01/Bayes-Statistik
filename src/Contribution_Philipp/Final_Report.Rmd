@@ -18,7 +18,7 @@ output:
 ```{r setup, include=FALSE}
 # Global chunk options
 knitr::opts_chunk$set(
-  echo = FALSE,
+  echo = TRUE,
   warning = FALSE,
   message = FALSE,
   fig.width = 8,
@@ -33,6 +33,7 @@ packages <- c(
   "tidyverse",
   "here",
   "knitr",
+  "ggplot2",
 
   # Bayesian inference with Stan
   "cmdstanr",
@@ -40,7 +41,10 @@ packages <- c(
 
   # Posterior analysis and visualization
   "bayesplot",
-  "tidybayes"
+  "tidybayes",
+  
+  # Chess engine
+  "Rschach"
 )
 
 # Check whether all required packages are installed
@@ -60,11 +64,17 @@ if (length(missing_packages) > 0) {
 library(tidyverse)
 library(here)
 library(knitr)
+library(ggplot2)
 
 library(cmdstanr)
 library(posterior)
 library(bayesplot)
 library(tidybayes)
+
+library(Rschach)
+
+# Set a global seed
+set.seed(42)
 ```
 
 \newpage
@@ -720,3 +730,104 @@ The expected net gain is €`r round(expected_gain, 2)`. Since this value is pos
 
 # Task 5: Sequential Testing
 
+## Posterior Distribution
+
+Following the exercise sheet, we assume independent game outcomes with fixed win, draw, and loss probabilities $\boldsymbol p=(p_W,p_D,p_L)$ and the prior
+
+$$
+\boldsymbol p\sim\operatorname{Dirichlet}(1,1,1).
+$$
+
+After observing $w$ wins, $d$ draws, and $l$ losses, the multinomial likelihood is proportional to $p_W^wp_D^dp_L^l$. Applying Bayes' theorem gives
+
+$$
+\begin{aligned}
+\pi(\boldsymbol p\mid w,d,l)
+&\propto
+p_W^wp_D^dp_L^l
+\cdot p_W^0p_D^0p_L^0\\
+&=
+p_W^{(w+1)-1}p_D^{(d+1)-1}p_L^{(l+1)-1}.
+\end{aligned}
+$$
+
+Recognizing the Dirichlet density, we obtain
+
+$$
+\boxed{
+\boldsymbol p\mid w,d,l
+\sim\operatorname{Dirichlet}(w+1,d+1,l+1).
+}
+$$
+
+## Probability of Improvement
+
+Since draws contribute equally to both engines, the modification improves expected score exactly when $p_W>p_L$. We therefore seek $q=P(p_W>p_L\mid w,d,l)$.
+
+Define
+
+$$
+U=\frac{p_W}{p_W+p_L},
+\qquad S=p_W+p_L.
+$$
+
+Here, $U$ is the probability of winning conditional on a decisive game. Using $p_W=SU$, $p_L=S(1-U)$, $p_D=1-S$, and the change of variables theorem with Jacobian determinant $S$, the posterior density becomes
+
+$$
+\pi(u,s\mid w,d,l)
+\propto
+u^w(1-u)^l
+s^{w+l+1}(1-s)^d.
+$$
+
+Integrating out $S$ yields a Beta density in $U$:
+
+$$
+\boxed{
+U\mid w,d,l
+\sim\operatorname{Beta}(w+1,l+1).
+}
+$$
+
+Since $p_W>p_L$ is equivalent to $U>1/2$ (almost surely), the posterior probability of improvement is
+
+$$
+\boxed{
+q=P(U>1/2\mid w,d,l)
+=1-F_{\operatorname{Beta}(w+1,l+1)}(1/2).
+}
+$$
+
+After each game, we update the counts and recompute $q$: accept the modification if $q>0.95$, reject it if $q<0.05$, and continue testing otherwise.
+
+# Task 6: Parameter Tuning - Manual
+
+---
+<!-- TODO: Integrate Task 6 here. -->
+---
+
+# Task 7: Parameter Selection
+
+---
+<!-- TODO: Integrate Task 7 here. -->
+---
+
+# Task 8: Parameter Tuning - Automated
+
+This one we present.
+
+---
+<!-- TODO: Integrate Task 8 here. -->
+---
+
+# Task 9: MCMC
+
+---
+<!-- TODO: Integrate Task 9 here. -->
+---
+
+# Task 10: Conclusion
+
+---
+<!-- TODO: Integrate Task 10 here. -->
+---

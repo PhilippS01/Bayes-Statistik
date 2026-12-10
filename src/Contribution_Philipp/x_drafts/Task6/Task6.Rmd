@@ -1,0 +1,196 @@
+---
+title: "Task 6: Parameter Tuning - Manual"
+subtitle: |
+  105.173 Bayesian Statistics
+author: |
+  Philipp Schott
+date: "`r format(Sys.Date(), '%Y-%m-%d')`"
+output:
+  pdf_document:
+    toc: true
+    number_sections: false
+    fig_caption: true
+---
+
+------------------------------------------------------------------------
+
+```{r setup, include=FALSE}
+# Global chunk options
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 5,
+  fig.align = "center",
+  out.width = "\\linewidth"
+)
+
+# Required packages
+packages <- c(
+  # Data preparation and reporting
+  "tidyverse",
+  "here",
+  "knitr",
+  "ggplot2",
+
+  # Bayesian inference with Stan
+  "cmdstanr",
+  "posterior",
+
+  # Posterior analysis and visualization
+  "bayesplot",
+  "tidybayes",
+  
+  # Chess engine
+  "Rschach"
+)
+
+# Check whether all required packages are installed
+missing_packages <- packages[
+  !packages %in% installed.packages()[, "Package"]
+]
+
+if (length(missing_packages) > 0) {
+  stop(
+    "Missing packages: ",
+    paste(missing_packages, collapse = ", "),
+    ". Please install them before running this document."
+  )
+}
+
+# Load packages
+library(tidyverse)
+library(here)
+library(knitr)
+library(ggplot2)
+
+library(cmdstanr)
+library(posterior)
+library(bayesplot)
+library(tidybayes)
+
+library(Rschach)
+
+# Set a global seed
+set.seed(42)
+```
+
+```{r install-rschach, eval=FALSE, include=FALSE}
+# Install required dependency
+install.packages("Rcpp")
+
+# Install the provided Rschach package
+install.packages(
+  here::here("src", "provided", "Rschach_1.1.tar.gz"),
+  repos = NULL,
+  type = "source"
+)
+```
+
+\newpage
+
+# Task 6: Parameter Tuning - Manual
+
+## Load Data
+
+```{r}
+# Load opening positions
+book <- read.csv(
+  here::here("data", "8moves_v3.epd"),
+  header = FALSE
+)[[1]]
+
+# Inspect the opening book
+cat("Number of positions:", length(book), "\n")
+head(book, 3)
+```
+
+## Manual Parameter Tuning
+
+We manually explore different LMR slope values while keeping all other engine parameters fixed. Starting from the default configuration (LMR slope = 0), we compare each candidate against the current best configuration using games with reversed colors and randomly sampled opening positions. We apply the Bayesian sequential test from Task 5 after each pair of games, accepting or rejecting a candidate if the posterior probability crosses 95% or 5%, respectively. To keep the computational cost manageable, we limit each comparison to 30 games. If neither threshold is reached, the result is considered inconclusive.
+
+### Experiment Settings
+
+We conduct two separate explorations, each starting from the default LMR slope of 0. Within each exploration, an accepted candidate becomes the new reference configuration for subsequent comparisons.
+
+```{r}
+# Initial best configuration (default LMR slope)
+best_slope <- 0
+
+# Candidate values for manual tuning
+candidate_slopes_1 <- c(0.25, 0.5, 1.0)
+candidate_slopes_2 <- c(0.01, 0.1, 0.4, 0.6, 0.75)
+
+# Fixed time control
+tc_base <- 1
+tc_inc <- 0.01
+
+# Number of opening positions per batch
+rounds_per_batch <- 5L
+
+# Maximum number of batches per candidate
+max_batches <- 3L
+
+# Reproducibility
+seed <- 42
+```
+
+### Run Engine Matches and Sequential Testing
+
+```{r}
+# Load manual tuning functions
+source("helpers/manual_tuning.R")
+
+# Run manual parameter tuning
+tuning_results_1 <- manual_tuning(
+  book = book,
+  best_slope = best_slope,
+  candidate_slopes = candidate_slopes_1,
+  tc_base = tc_base,
+  tc_inc = tc_inc,
+  rounds_per_batch = rounds_per_batch,
+  max_batches = max_batches,
+  seed = seed,
+  output_dir = "output/exploration_01"
+)
+```
+
+```{r}
+# Run manual parameter tuning
+tuning_results_2 <- manual_tuning(
+  book = book,
+  best_slope = best_slope,
+  candidate_slopes = candidate_slopes_2,
+  tc_base = tc_base,
+  tc_inc = tc_inc,
+  rounds_per_batch = rounds_per_batch,
+  max_batches = max_batches,
+  seed = seed,
+  output_dir = "output/exploration_02"
+)
+```
+
+## Results
+
+```{r}
+# Display manual tuning results
+knitr::kable(
+  tuning_results_1,
+  digits = 4,
+  caption = "Exploration 1: Initial LMR Slope Comparison"
+)
+```
+
+```{r}
+# Display manual tuning results
+knitr::kable(
+  tuning_results_2,
+  digits = 4,
+  caption = "Exploration 2: Refined LMR Slope Comparison"
+)
+```
+
+The manual experiments suggest that LMR slope values around 0.4–0.6 are particularly promising, while values closer to the boundaries generally showed less convincing results. However, the limited number of games and the very short time control introduce substantial uncertainty.
+
+Overall, the results suggest a potentially favorable region in the middle of the explored parameter range, although the exact shape of the performance function remains unknown. We therefore retain the range from 0 to 1 for the automated Bayesian optimization in Task 8.

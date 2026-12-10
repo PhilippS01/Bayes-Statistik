@@ -1,0 +1,4 @@
+"Best_slope","Candidate_slope","Games","Wins","Draws","Losses","P_improvement","Decision"
+0,0.25,30,9,12,9,0.5,"Continue testing"
+0,0.5,6,4,2,0,0.96875,"Accept candidate"
+0.5,1,30,11,8,11,0.5,"Continue testing"
