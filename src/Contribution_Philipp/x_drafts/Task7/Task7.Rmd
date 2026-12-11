@@ -1,5 +1,5 @@
 ---
-title: "Task Template"
+title: "Task 7: Parameter Selection"
 subtitle: |
   105.173 Bayesian Statistics
 author: |
@@ -40,7 +40,10 @@ packages <- c(
 
   # Posterior analysis and visualization
   "bayesplot",
-  "tidybayes"
+  "tidybayes",
+  
+  # Chess engine
+  "Rschach"
 )
 
 # Check whether all required packages are installed
@@ -67,29 +70,139 @@ library(posterior)
 library(bayesplot)
 library(tidybayes)
 
+library(Rschach)
+
 # Set a global seed
 set.seed(42)
 ```
 
+```{r install-rschach, eval=FALSE, include=FALSE}
+# Install required dependency
+install.packages("Rcpp")
+
+# Install the provided Rschach package
+install.packages(
+  here::here("src", "provided", "Rschach_1.1.tar.gz"),
+  repos = NULL,
+  type = "source"
+)
+```
+
 \newpage
 
-# Load Data
+# Task 7: Parameter Selection
 
-```{r}
-# Load dataset
-games <- read.csv("../../../../data/games.csv")
+## Decision Problem
 
-# Basic characteristics
-str(games)
-cat("Missing values:" , sum(is.na(games)))
+Based on the manual tuning experiments in Task 6, LMR slope values between 0.4 and 0.6 were accepted in several experimental runs. We therefore select **LMR slope = 0.5** as a representative candidate from this region and use a recorded comparison against the default value of 0 in which the candidate was accepted.
+
+We reuse the Dirichlet(1,1,1) prior and the Bayesian update from Task 5, reflecting no initial preference for any of the three possible game outcomes. Using the observed game outcomes from Task 6, we obtain the posterior probability that the candidate has a higher expected score than the default configuration.
+
+## Loss Function
+
+We formulate the parameter selection as a Bayesian decision problem with two possible actions: keeping the default configuration or adopting the candidate.
+
+Since this is a binary decision, we use a **weighted 0–1 loss function**. This allows us to assign different costs to different types of incorrect decisions, such as selecting a weaker configuration or missing a potential improvement. Additionally, we include a small fixed cost for adopting the candidate to account for practical consequences, such as additional validation effort.
+
+We consider the following plausible loss weights to evaluate our decision:
+
+- \(c_{\mathrm{miss}}=1\): Cost of missing a potential improvement.
+- \(c_{\mathrm{bad}}=5\): Cost of adopting a weaker configuration.
+- \(k=0.1\): Additional validation effort when adopting the candidate.
+
+We penalize adopting a weaker configuration more heavily than missing an improvement, reflecting a preference for reliability. These weights are subjective modeling choices.
+
+Let \(\theta=(p_W,p_D,p_L)\) denote the unknown outcome probabilities, \(a_0\) denote keeping the default configuration, and \(a_1\) denote adopting the candidate. The weighted loss functions are
+
+\[
+L(\theta,a_0)=c_{\mathrm{miss}}\mathbf{1}(p_W>p_L),
+\]
+
+\[
+L(\theta,a_1)=c_{\mathrm{bad}}\mathbf{1}(p_W\leq p_L)+k.
+\]
+
+We select the configuration with the lower posterior expected loss, \(\rho(a\mid D)=E[L(\theta,a)\mid D]\).
+
+## Bayes Decision
+
+```{r load-task6-results, echo=FALSE}
+# Load Task 6 results
+results <- read.csv("../Task6/output/win_0.5/results.csv")
+
+# Second data row: LMR slope 0 vs. 0.5
+comparison <- results[
+  results$Best_slope == 0 &
+  results$Candidate_slope == 0.5,
+]
+
+# Extract observed game outcomes
+w <- comparison$Wins[[1]]
+d <- comparison$Draws[[1]]
+l <- comparison$Losses[[1]]
 ```
 
-Exclude engine E.
+From Task 6, we observed `r w` wins, `r d` draws, and `r l` losses for the candidate with LMR slope 0.5 against the default configuration.
 
-```{r}
-# Preserve the original dataset
-games_full <- games
+```{r bayes-decision, echo=FALSE}
+# Posterior probability of improvement (Task 5)
+q <- pbeta(0.5, w + 1, l + 1, lower.tail = FALSE)
 
-# Exclude games involving engine E
-games <- subset(games, white != "E" & black != "E")
+# Loss weights defined above
+c_miss <- 1
+c_bad <- 5
+k <- 0.1
+
+# Posterior expected losses
+rho_default <- c_miss * q
+rho_candidate <- c_bad * (1 - q) + k
+
+# Sensitivity thresholds
+k_max <- c_miss * q - c_bad * (1 - q)
+c_bad_max <- (c_miss * q - k) / (1 - q)
+
+# Bayes action
+decision <- if (rho_candidate < rho_default) {
+  "adopt the candidate with LMR slope 0.5"
+} else {
+  "keep the default configuration"
+}
 ```
+
+Using the Dirichlet posterior from Task 5, the posterior probability of improvement is
+
+\[
+q=P(p_W>p_L\mid D)=`r round(q, 4)`.
+\]
+
+The posterior expected losses for the two actions are
+
+\[
+\rho(a_0\mid D)=c_{\mathrm{miss}}q=`r round(rho_default, 4)`,
+\]
+
+\[
+\rho(a_1\mid D)=c_{\mathrm{bad}}(1-q)+k=`r round(rho_candidate, 4)`.
+\]
+
+By minimizing the posterior expected loss, the Bayes action is to `r decision`.
+
+## Sensitivity Analysis
+
+Since the loss weights are subjective, we examine how sensitive our decision is to these assumptions.
+
+Keeping \(c_{\mathrm{miss}}=1\) and \(c_{\mathrm{bad}}=5\) fixed, the candidate is preferred as long as
+
+\[
+c_{\mathrm{bad}}(1-q)+k<c_{\mathrm{miss}}q
+\quad\Longrightarrow\quad
+k<`r round(k_max, 3)`.
+\]
+
+Similarly, keeping \(c_{\mathrm{miss}}=1\) and \(k=0.1\) fixed, the candidate remains preferable for
+
+\[
+c_{\mathrm{bad}}<`r round(c_bad_max, 2)`.
+\]
+
+Thus, the decision is robust to substantial changes in the assumed costs. However, our weighted 0–1 loss only distinguishes whether the candidate is stronger, not the magnitude of the improvement.
