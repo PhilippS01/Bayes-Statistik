@@ -94,7 +94,7 @@ install.packages(
 
 ## Decision Problem
 
-Based on the manual tuning experiments in Task 6, LMR slope values between 0.4 and 0.6 were accepted in several experimental runs. We therefore select **LMR slope = 0.5** as a representative candidate from this region and use a recorded comparison against the default value of 0 in which the candidate was accepted.
+Based on the manual tuning experiments in Task 6, LMR slope values between 0.4 and 0.6 appear promising. We therefore select **LMR slope = 0.5** as a representative candidate from this region and combine the game outcomes from all three direct comparisons against the default configuration.
 
 We reuse the Dirichlet(1,1,1) prior and the Bayesian update from Task 5, reflecting no initial preference for any of the three possible game outcomes. Using the observed game outcomes from Task 6, we obtain the posterior probability that the candidate has a higher expected score than the default configuration.
 
@@ -102,7 +102,7 @@ We reuse the Dirichlet(1,1,1) prior and the Bayesian update from Task 5, reflect
 
 We formulate the parameter selection as a Bayesian decision problem with two possible actions: keeping the default configuration or adopting the candidate.
 
-Since this is a binary decision, we use a **weighted 0–1 loss function**. This allows us to assign different costs to different types of incorrect decisions, such as selecting a weaker configuration or missing a potential improvement. Additionally, we include a small fixed cost for adopting the candidate to account for practical consequences, such as additional validation effort.
+We use a **weighted 0–1 loss function** to assign different costs to different types of incorrect decisions, such as selecting a weaker configuration or missing a potential improvement. Additionally, we include a small fixed cost for adopting the candidate to account for practical consequences, such as increased algorithmic complexity and additional validation effort.
 
 We consider the following plausible loss weights to evaluate our decision:
 
@@ -126,25 +126,31 @@ We select the configuration with the lower posterior expected loss, \(\rho(a\mid
 
 ## Bayes Decision
 
-```{r load-task6-results, echo=FALSE}
-# Load Task 6 results
-results <- read.csv("../Task6/output/win_0.5/results.csv")
+```{r, echo=FALSE}
+# Load Task 6 results from all three repetitions
+results <- bind_rows(
+  lapply(1:3, function(i) {
+    read.csv(
+      paste0("../Task6/output/exploration_01/run_", i, "/results.csv")
+    )
+  })
+)
 
-# Second data row: LMR slope 0 vs. 0.5
+# Select direct comparisons of LMR slope 0 vs. 0.5
 comparison <- results[
   results$Best_slope == 0 &
   results$Candidate_slope == 0.5,
 ]
 
-# Extract observed game outcomes
-w <- comparison$Wins[[1]]
-d <- comparison$Draws[[1]]
-l <- comparison$Losses[[1]]
+# Aggregate observed game outcomes
+w <- sum(comparison$Wins)
+d <- sum(comparison$Draws)
+l <- sum(comparison$Losses)
 ```
 
 From Task 6, we observed `r w` wins, `r d` draws, and `r l` losses for the candidate with LMR slope 0.5 against the default configuration.
 
-```{r bayes-decision, echo=FALSE}
+```{r, echo=FALSE}
 # Posterior probability of improvement (Task 5)
 q <- pbeta(0.5, w + 1, l + 1, lower.tail = FALSE)
 
@@ -205,4 +211,4 @@ Similarly, keeping \(c_{\mathrm{miss}}=1\) and \(k=0.1\) fixed, the candidate re
 c_{\mathrm{bad}}<`r round(c_bad_max, 2)`.
 \]
 
-Thus, the decision is robust to substantial changes in the assumed costs. However, our weighted 0–1 loss only distinguishes whether the candidate is stronger, not the magnitude of the improvement.
+Given the observed data and the assumed model, the decision is robust to substantial changes in the loss weights. However, our weighted 0–1 loss only distinguishes whether the candidate is stronger, not the magnitude of the improvement. Furthermore, we treat the game outcomes as independent, although games played from the same opening position may be dependent.
