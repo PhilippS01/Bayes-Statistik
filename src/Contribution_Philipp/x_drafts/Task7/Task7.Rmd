@@ -148,7 +148,8 @@ d <- sum(comparison$Draws)
 l <- sum(comparison$Losses)
 ```
 
-From Task 6, we observed `r w` wins, `r d` draws, and `r l` losses for the candidate with LMR slope 0.5 against the default configuration.
+Across the three direct comparisons between LMR slope 0.5 and the default configuration in Task 6, we observed a
+total of `r w` wins, `r d` draws, and `r l` losses for the candidate.
 
 ```{r, echo=FALSE}
 # Posterior probability of improvement (Task 5)
