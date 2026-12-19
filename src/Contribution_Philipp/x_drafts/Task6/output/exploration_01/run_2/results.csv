@@ -1,0 +1,6 @@
+"Best_slope","Candidate_slope","Games","Wins","Draws","Losses","P_improvement","Decision"
+0,0.1,30,9,13,8,0.592735290527344,"No decision"
+0,0.5,30,11,13,6,0.881057739257812,"No decision"
+0,1,30,11,12,7,0.820358276367187,"No decision"
+0,2,30,10,9,11,0.415905952453613,"No decision"
+0,3,20,3,8,9,0.046142578125,"Reject candidate"

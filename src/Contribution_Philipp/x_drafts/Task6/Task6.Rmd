@@ -108,89 +108,179 @@ head(book, 3)
 
 ## Manual Parameter Tuning
 
-We manually explore different LMR slope values while keeping all other engine parameters fixed. Starting from the default configuration (LMR slope = 0), we compare each candidate against the current best configuration using games with reversed colors and randomly sampled opening positions. We apply the Bayesian sequential test from Task 5 after each pair of games, accepting or rejecting a candidate if the posterior probability crosses 95% or 5%, respectively. To keep the computational cost manageable, we limit each comparison to 30 games. If neither threshold is reached, the result is considered inconclusive.
+Late Move Reductions (LMR) reduce the search depth of less promising moves to save computational effort. While small LMR slope values may lead to unnecessary search effort, excessively large values may cause relevant moves to be overlooked. We therefore expect moderate values to be promising.
+
+After briefly examining the source code of SchachMaus, we exclude negative slope values, as these can increase rather than reduce the search depth. Since values around 3 already lead to substantial reductions, and considering the results presented by another group during the lecture, we choose an initial exploration range of 0 to 3.
+
+Starting from the default configuration (LMR slope = 0), we compare each candidate against the current best configuration while keeping all other engine parameters fixed. We use randomly sampled opening positions and play each position with reversed colors. We apply the Bayesian sequential test from Task 5 after each pair of games, accepting or rejecting a candidate if the posterior probability of improvement exceeds 95% or falls below 5%, respectively. To keep the computational cost manageable, we limit each comparison to 30 games. If neither threshold is reached, the result is considered inconclusive.
 
 ### Experiment Settings
 
-We conduct two separate explorations, each starting from the default LMR slope of 0. Within each exploration, an accepted candidate becomes the new reference configuration for subsequent comparisons. We initially explore parameter values between 0 and 1, without assuming that this interval represents the full parameter range or contains the global optimum.
+We first explore a broader range of LMR slope values and then refine our search around promising values. Each exploration starts from the default LMR slope of 0. Within each exploration, an accepted candidate becomes the new reference configuration for subsequent comparisons. We perform three repetitions of each exploration using different random seeds to account for variability in the sampled opening positions. All other engine parameters remain at their default values, and the time control remains unchanged throughout both explorations.
 
 ```{r}
 # Initial best configuration (default LMR slope)
 best_slope <- 0
 
-# Candidate values for manual tuning
-candidate_slopes_1 <- c(0.25, 0.5, 1.0)
-candidate_slopes_2 <- c(0.01, 0.1, 0.4, 0.6, 0.75)
-
 # Fixed time control
 tc_base <- 1
 tc_inc <- 0.01
 
-# Number of opening positions per batch
-rounds_per_batch <- 5L
+# Maximum number of opening positions per comparison
+max_rounds <- 15
 
-# Maximum number of batches per candidate
-max_batches <- 3L
+# Number of repetitions per exploration
+n_repetitions <- 3
 
 # Reproducibility
-seed <- 42
+seeds <- 42 + seq_len(n_repetitions) - 1
 ```
 
-### Run Engine Matches and Sequential Testing
+### Initial Exploration
+
+We start by testing a few values across the initial exploration range to identify potentially promising regions. To reduce the influence of individual opening positions, we repeat the exploration with different random seeds.
+
+```{r, echo=TRUE}
+candidate_slopes_1 <- c(0.1, 0.5, 1.0, 2.0, 3.0)
+```
 
 ```{r}
 # Load manual tuning functions
 source("helpers/manual_tuning.R")
 
-# Run manual parameter tuning
-tuning_results_1 <- manual_tuning(
-  book = book,
-  best_slope = best_slope,
-  candidate_slopes = candidate_slopes_1,
-  tc_base = tc_base,
-  tc_inc = tc_inc,
-  rounds_per_batch = rounds_per_batch,
-  max_batches = max_batches,
-  seed = seed,
-  output_dir = "output/exploration_01"
+# Repeat initial exploration with different seeds
+tuning_results_1 <- list()
+
+for (i in seq_len(n_repetitions)) {
+  
+  # Run manual parameter tuning
+  tuning_results_1[[i]] <- manual_tuning(
+    book = book,
+    best_slope = best_slope,
+    candidate_slopes = candidate_slopes_1,
+    tc_base = tc_base,
+    tc_inc = tc_inc,
+    max_rounds = max_rounds,
+    seed = seeds[i],
+    output_dir = paste0("output/exploration_01/run_", i),
+    update_best = TRUE
+  )
+}
+
+# Combine results from all repetitions
+tuning_results_1 <- bind_rows(
+  tuning_results_1,
+  .id = "Run"
 )
 ```
 
-```{r}
-# Run manual parameter tuning
-tuning_results_2 <- manual_tuning(
-  book = book,
-  best_slope = best_slope,
-  candidate_slopes = candidate_slopes_2,
-  tc_base = tc_base,
-  tc_inc = tc_inc,
-  rounds_per_batch = rounds_per_batch,
-  max_batches = max_batches,
-  seed = seed,
-  output_dir = "output/exploration_02"
-)
-```
-
-## Results
-
-```{r}
-# Display manual tuning results
+```{r, echo=FALSE}
 knitr::kable(
   tuning_results_1,
   digits = 4,
-  caption = "Exploration 1: Initial LMR Slope Comparison"
+  caption = "Initial Exploration of LMR Slope"
 )
 ```
 
+### Refined Exploration
+
+The initial exploration suggests that moderate LMR slope values are more promising, while larger values tend to perform worse. We therefore narrow our exploration range to values between 0 and 1.5, with smaller steps in the more promising region. Again, we perform three repetitions using different random seeds.
+
+```{r, echo=TRUE}
+candidate_slopes_2 <- c(0.25, 0.4, 0.5, 0.6, 0.75, 1.25, 1.5)
+```
+
+
 ```{r}
-# Display manual tuning results
+# Repeat refined exploration with different seeds
+tuning_results_2 <- list()
+
+for (i in seq_len(n_repetitions)) {
+
+  # Run manual parameter tuning
+  tuning_results_2[[i]] <- manual_tuning(
+    book = book,
+    best_slope = best_slope,
+    candidate_slopes = candidate_slopes_2,
+    tc_base = tc_base,
+    tc_inc = tc_inc,
+    max_rounds = max_rounds,
+    seed = seeds[i],
+    output_dir = paste0("output/exploration_02/run_", i),
+    update_best = TRUE
+  )
+}
+
+# Combine results from all repetitions
+tuning_results_2 <- bind_rows(
+  tuning_results_2,
+  .id = "Run"
+)
+```
+
+```{r, echo=FALSE}
 knitr::kable(
   tuning_results_2,
   digits = 4,
-  caption = "Exploration 2: Refined LMR Slope Comparison"
+  caption = "Refined Exploration of LMR Slope"
 )
 ```
 
-Within the explored range of 0 to 1, LMR slope values of 0.5 and 0.6 showed promising results and were accepted against the default configuration. A value of 0.4 also showed positive, but inconclusive, evidence. However, the limited number of games and the very short time control introduce substantial uncertainty.
+The refined exploration provides further evidence that moderate LMR slope values are promising, particularly in the range between 0.4 and 0.6. Several candidates in this region were accepted against the default configuration, while larger values did not lead to consistent further improvements. However, the results vary across repetitions, and no single parameter value clearly stands out.
 
-These experiments provide an initial understanding of the parameter's behavior within the investigated range, rather than identifying a global optimum. The results can serve as a starting point for the automated Bayesian optimization in Task 8, where an appropriate search range will be determined separately.
+### Visualization
+
+```{r}
+tuning_summary <- bind_rows(
+  tuning_results_1,
+  tuning_results_2
+) %>%
+  group_by(Best_slope, Candidate_slope) %>%
+  summarise(
+    Games = sum(Games),
+    Wins = sum(Wins),
+    Draws = sum(Draws),
+    Losses = sum(Losses),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Observed_score = (Wins + 0.5 * Draws) / Games,
+    P_improvement = pbeta(
+      0.5, Wins + 1, Losses + 1,
+      lower.tail = FALSE
+    )
+  )
+```
+
+```{r}
+ggplot(tuning_summary, aes(
+  x = factor(Candidate_slope),
+  y = Observed_score,
+  fill = factor(Best_slope)
+)) +
+  geom_col(position = "dodge") +
+  geom_hline(yintercept = 0.5, linetype = "dashed") +
+  scale_y_continuous(
+    limits = c(0, 1),
+    labels = scales::label_percent()
+  ) +
+  labs(
+    x = "Candidate LMR slope",
+    y = "Observed score",
+    fill = "Reference LMR slope"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+(maybe we need a better graphic?)
+
+To summarize the results of both explorations, we aggregate the game outcomes across repetitions for each parameter comparison and visualize the observed score. Different colors indicate the respective reference configurations, while the dashed line represents an equal score of 50%.
+
+## Conclusion
+
+The results of both explorations support our initial expectation that moderate LMR slope values are promising. In particular, values between 0.4 and 0.6 performed well against the default configuration, while values of 2 and above showed no evidence of improvement over their respective reference configurations. Results for the remaining values were less conclusive.
+
+However, the results vary across repetitions, and the limited number of games and the very short time control introduce substantial uncertainty.
+
+These experiments provide an initial understanding of the parameter's behavior within the investigated range, rather than identifying a global optimum. The results serve as a starting point for the automated Bayesian optimization in Task 8, where an appropriate search range will be determined based on our findings.

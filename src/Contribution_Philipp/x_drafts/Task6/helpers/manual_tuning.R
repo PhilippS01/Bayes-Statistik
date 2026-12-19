@@ -13,18 +13,19 @@ get_result <- function(game) {
 #' Compare manually selected LMR slope values using sequential testing.
 #'
 #' Each opening is played with both color configurations.
-#' A candidate replaces the current best configuration only if
-#' its posterior probability of improvement exceeds 0.95.
+#' If update_best is TRUE, a candidate replaces the current best
+#' configuration if its posterior probability of improvement exceeds 0.95.
 #'
 #' @param book Character vector of FEN opening positions.
 #' @param best_slope Initial reference LMR slope.
 #' @param candidate_slopes Values to test in the given order.
 #' @param tc_base,tc_inc Fixed chess time control.
-#' @param rounds_per_batch Number of opening positions per batch
+#' @param max_rounds Maximum number of opening positions per comparison
 #'   (two games per position, with reversed colors).
-#' @param max_batches Maximum number of batches per candidate.
 #' @param seed Random seed for sampling opening positions.
 #' @param output_dir Directory for PGN and CSV files.
+#' @param update_best Whether accepted candidates replace the reference configuration.
+#'
 #' @return Data frame summarizing all candidate comparisons.
 manual_tuning <- function(
     book,
@@ -32,10 +33,10 @@ manual_tuning <- function(
     candidate_slopes,
     tc_base,
     tc_inc,
-    rounds_per_batch,
-    max_batches,
+    max_rounds,
     seed,
-    output_dir = "output"
+    output_dir = "output",
+    update_best = TRUE
 ) {
   
   set.seed(seed)
@@ -67,73 +68,68 @@ manual_tuning <- function(
     d <- 0
     l <- 0
     q <- 0.5
-    decision <- "Continue testing"
+    decision <- "No decision"
     match_games <- list()
     
-    for (batch in seq_len(max_batches)) {
+    # Sample opening positions
+    test_book <- sample(book, max_rounds)
+    
+    for (pos in test_book) {
       
-      # Sample new opening positions
-      test_book <- sample(book, rounds_per_batch)
+      # Play both color configurations
+      game1 <- play.game(
+        white = e.best,
+        black = e.candidate,
+        startpos = pos,
+        tc_base = tc_base,
+        tc_inc = tc_inc
+      )
       
-      for (pos in test_book) {
-        
-        # Play both color configurations
-        game1 <- play.game(
-          white = e.best,
-          black = e.candidate,
-          startpos = pos,
-          tc_base = tc_base,
-          tc_inc = tc_inc
-        )
-        
-        game2 <- play.game(
-          white = e.candidate,
-          black = e.best,
-          startpos = pos,
-          tc_base = tc_base,
-          tc_inc = tc_inc
-        )
-        
-        match_games[[length(match_games) + 1]] <- game1
-        match_games[[length(match_games) + 1]] <- game2
-        
-        # Extract and validate results
-        r1 <- get_result(game1)
-        r2 <- get_result(game2)
-        
-        stopifnot(
-          all(c(r1, r2) %in% c("1-0", "0-1", "1/2-1/2"))
-        )
-        
-        # Count outcomes from the candidate's perspective
-        w <- w + (r1 == "0-1") + (r2 == "1-0")
-        d <- d + (r1 == "1/2-1/2") + (r2 == "1/2-1/2")
-        l <- l + (r1 == "1-0") + (r2 == "0-1")
-        
-        # Keep individual game data for later tasks
-        game_records[[length(game_records) + 1]] <- data.frame(
-          Best_slope = reference_slope,
-          Candidate_slope = candidate_slope,
-          White_slope = c(reference_slope, candidate_slope),
-          Black_slope = c(candidate_slope, reference_slope),
-          Opening = pos,
-          Result = c(r1, r2),
-          Time_control = paste(tc_base, tc_inc, sep = "+")
-        )
-        
-        # Posterior probability from Task 5
-        q <- pbeta(0.5, w + 1, l + 1, lower.tail = FALSE)
-        
-        if (q > 0.95) {
-          decision <- "Accept candidate"
-          break
-        } else if (q < 0.05) {
-          decision <- "Reject candidate"
-          break
-        }
+      game2 <- play.game(
+        white = e.candidate,
+        black = e.best,
+        startpos = pos,
+        tc_base = tc_base,
+        tc_inc = tc_inc
+      )
+      
+      match_games[[length(match_games) + 1]] <- game1
+      match_games[[length(match_games) + 1]] <- game2
+      
+      # Extract and validate results
+      r1 <- get_result(game1)
+      r2 <- get_result(game2)
+      
+      stopifnot(
+        all(c(r1, r2) %in% c("1-0", "0-1", "1/2-1/2"))
+      )
+      
+      # Count outcomes from the candidate's perspective
+      w <- w + (r1 == "0-1") + (r2 == "1-0")
+      d <- d + (r1 == "1/2-1/2") + (r2 == "1/2-1/2")
+      l <- l + (r1 == "1-0") + (r2 == "0-1")
+      
+      # Keep individual game data for later tasks
+      game_records[[length(game_records) + 1]] <- data.frame(
+        Best_slope = reference_slope,
+        Candidate_slope = candidate_slope,
+        White_slope = c(reference_slope, candidate_slope),
+        Black_slope = c(candidate_slope, reference_slope),
+        Opening = pos,
+        Result = c(r1, r2),
+        Time_control = paste(tc_base, tc_inc, sep = "+")
+      )
+      
+      # Posterior probability from Task 5
+      q <- pbeta(0.5, w + 1, l + 1, lower.tail = FALSE)
+      
+      if (q > 0.95) {
+        decision <- "Accept candidate"
+        break
+      } else if (q < 0.05) {
+        decision <- "Reject candidate"
+        break
       }
-      
-      if (decision != "Continue testing") break
     }
     
     # Save played games as PGN
@@ -160,8 +156,8 @@ manual_tuning <- function(
       Decision = decision
     )
     
-    # Update best configuration only after acceptance
-    if (decision == "Accept candidate") {
+    # Update best configuration if enabled and candidate accepted
+    if (update_best && decision == "Accept candidate") {
       best_slope <- candidate_slope
     }
     
