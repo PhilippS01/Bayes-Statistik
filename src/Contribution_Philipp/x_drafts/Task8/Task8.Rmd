@@ -1,5 +1,5 @@
 ---
-title: "Task Template"
+title: "Task 8: Parameter Tuning - Automated"
 subtitle: |
   105.173 Bayesian Statistics
 author: |
@@ -40,7 +40,10 @@ packages <- c(
 
   # Posterior analysis and visualization
   "bayesplot",
-  "tidybayes"
+  "tidybayes",
+  
+  # Chess engine
+  "Rschach"
 )
 
 # Check whether all required packages are installed
@@ -67,6 +70,8 @@ library(posterior)
 library(bayesplot)
 library(tidybayes)
 
+library(Rschach)
+
 # Set a global seed
 set.seed(42)
 ```
@@ -76,20 +81,408 @@ set.seed(42)
 # Load Data
 
 ```{r}
-# Load dataset
-games <- read.csv("../../../../data/games.csv")
+# Load opening positions
+book <- read.csv(
+  here::here("data", "8moves_v3.epd"),
+  header = FALSE
+)[[1]]
 
-# Basic characteristics
-str(games)
-cat("Missing values:" , sum(is.na(games)))
+# Inspect the opening book
+cat("Number of positions:", length(book), "\n")
+head(book, 3)
 ```
 
-Exclude engine E.
+## Automated Parameter Tuning
+
+Based on the manual tuning experiments in Task 6, we now optimize the LMR slope parameter automatically using Bayesian optimization. We restrict the search space to the interval [0, 1.5], as moderate values appeared promising, while larger values showed no consistent improvement. All other engine parameters and the time control remain unchanged.
+
+### Experiment Settings
+
+We use the same time control and opening book as in Task 6, playing each opening position with reversed colors. We initialize the optimization with five equally spaced LMR slope values across the search space. Each pair of configurations is compared over 30 games, and we perform five Bayesian optimization iterations. We repeat the entire optimization procedure three times using different random seeds to assess the robustness of the results.
 
 ```{r}
-# Preserve the original dataset
-games_full <- games
+# Search space
+lower_bound <- 0
+upper_bound <- 1.5
+default_slope <- 0
 
-# Exclude games involving engine E
-games <- subset(games, white != "E" & black != "E")
+# Time control
+tc_base <- 1
+tc_inc <- 0.01
+
+# Experiment settings
+n_rounds <- 15
+n_iterations <- 5
+n_repetitions <- 3
+
+# Initial configurations
+n_initial <- 5
+initial_slopes <- c(0, 0.375, 0.75, 1.125, 1.5)
+
+# Gaussian process hyperparameters
+gp_mean <- 2000
+lengthscale <- 0.2
+signal_sd <- 100
+
+# Acquisition function
+kappa <- 2
 ```
+
+### Bayesian Rating Model
+
+To evaluate the playing strength of different LMR slope configurations, we reuse the Bayesian Elo rating model including draws from Task 1.
+
+The expected score of White is given by
+
+$$
+e = \frac{1}{1 + 10^{(R_B - R_W)/400}}.
+$$
+
+The probabilities of the three possible outcomes are
+
+$$
+\begin{aligned}
+p_D &= 2de(1-e),\\
+p_W &= e - \frac{1}{2}p_D,\\
+p_B &= 1-e-\frac{1}{2}p_D.
+\end{aligned}
+$$
+
+Since we compare different configurations of the same engine, we expect smaller differences in playing strength. We therefore reduce the prior standard deviation of the ratings from 200 to 100 Elo, while keeping the prior for the draw tendency unchanged.
+
+$$
+R_i \sim \mathcal{N}(2000, 100^2),
+\qquad
+d \sim \operatorname{Beta}(1,1).
+$$
+
+```{r, echo=FALSE}
+# model <- cmdstan_model("helpers/stan_task1_std50.stan")
+model <- cmdstan_model("helpers/stan_task1_std100.stan")
+```
+
+For posterior sampling, we use four MCMC chains with 4,000 sampling iterations per chain, resulting in a total of 16,000 posterior draws for each rating model.
+
+### Bayesian Optimization
+
+We model the unknown relationship between the LMR slope and the playing strength of SchachMaus using a Gaussian process. The objective is to maximize the estimated Elo rating within the selected search space.
+
+$$
+f(x) \sim \mathcal{GP}(m(x), k(x,x'))
+$$
+
+We use a constant prior mean of 2000 Elo and a squared exponential kernel, assuming that nearby parameter values tend to have similar playing strengths.
+
+$$
+m(x) = 2000
+$$
+
+$$
+k(x,x') = \sigma_f^2
+\exp\left(-\frac{(x-x')^2}{2\ell^2}\right)
+$$
+
+The search space is normalized to the interval [0, 1]. We fix the lengthscale at 0.2 and the signal standard deviation at 100 Elo throughout the optimization procedure. The chosen lengthscale corresponds to a distance of 0.3 in the original search space, allowing the model to capture local variations while maintaining a relatively smooth objective function. The signal standard deviation reflects our expectation of moderate differences in playing strength.
+
+Since the true playing strength cannot be observed directly, we use the posterior mean Elo ratings as noisy observations of the objective function:
+
+$$
+\mathbf{y} = f(\mathbf{X}) + \boldsymbol{\varepsilon},
+\qquad
+\boldsymbol{\varepsilon} \sim
+\mathcal{N}(\mathbf{0}, \Sigma_{\mathrm{Elo}}).
+$$
+
+To account for the uncertainty and dependencies between the estimated ratings, we use their posterior covariance matrix $\Sigma_{\mathrm{Elo}}$ as the observation noise covariance.
+
+This provides an approximate two-stage approach that combines the Bayesian rating model with Gaussian process regression.
+
+To balance exploration and exploitation, we use the Upper Confidence Bound (UCB) acquisition function. It favors configurations with either a high expected Elo rating or high uncertainty about their playing strength. We fix the exploration weight at $\kappa = 2$ throughout the optimization procedure.
+
+$$
+a(x) = \mu_D(x) + \kappa \sigma_D(x)
+$$
+
+The next configuration is selected by maximizing the acquisition function over the remaining candidate values.
+
+### Initial Tournament & Optimization Loop
+
+We start with a round-robin tournament involving the five initial LMR slope configurations. Each configuration plays against every other configuration using randomly sampled opening positions with reversed colors. The resulting game outcomes provide the initial observations for the Bayesian optimization procedure.
+
+In each iteration, we estimate the Elo ratings of all previously evaluated configurations and update the Gaussian process posterior. The next LMR slope is selected by maximizing the UCB acquisition function. The new configuration then plays against all previous configurations, and the resulting games are added to the existing data.
+
+```{r, results = "hide", eval=FALSE}
+source("helpers/automated_tuning.R")
+
+start_time <- Sys.time()
+
+tuning_results <- list()
+
+for (i in seq_len(n_repetitions)) {
+
+  tuning_results[[i]] <- automated_tuning(
+    book = book,
+    initial_slopes = initial_slopes,
+    tc_base = tc_base,
+    tc_inc = tc_inc,
+    n_rounds = n_rounds,
+    n_iterations = n_iterations,
+    model = model,
+    lower_bound = lower_bound,
+    upper_bound = upper_bound,
+    gp_mean = gp_mean,
+    lengthscale = lengthscale,
+    signal_sd = signal_sd,
+    kappa = kappa,
+    seed = 42 + i - 1,
+    output_dir = paste0("output/run_", i)
+  )
+}
+
+end_time <- Sys.time()
+runtime <- difftime(end_time, start_time, units = "mins")
+
+saveRDS(runtime, "output/runtime.rds")
+```
+
+```{r, echo=FALSE}
+runtime <- readRDS("output/runtime.rds")
+
+total_seconds <- as.integer(round(
+  as.numeric(runtime, units = "secs")
+))
+
+cat(sprintf(
+  "Total runtime: %d h %02d min %02d s\n",
+  total_seconds %/% 3600,
+  (total_seconds %% 3600) %/% 60,
+  total_seconds %% 60
+))
+```
+
+Comparing each new configuration against all previously evaluated configurations provides a comprehensive basis for rating estimation. However, the number of required games grows quadratically with the number of configurations. For larger optimization problems, selecting a suitable subset of opponents could reduce computational costs.
+
+### MCMC Diagnostics
+
+To assess the reliability of the posterior rating estimates, we examine the MCMC diagnostics of the final rating model for each repetition.
+
+```{r, echo=FALSE}
+diagnostics <- bind_rows(lapply(seq_len(n_repetitions), function(i) {
+
+  fit <- readRDS(
+    paste0("output/run_", i, "/fit.rds")
+  )
+
+  s <- fit$summary(
+    variables = c("rating", "draw_tendency")
+  )
+
+  data.frame(
+    Run = i,
+    rhat_max = max(s$rhat),
+    ess_bulk_min = min(s$ess_bulk),
+    ess_tail_min = min(s$ess_tail)
+  )
+}))
+
+knitr::kable(
+  diagnostics,
+  digits = 3,
+  row.names = FALSE,
+  caption = "MCMC diagnostics of the final rating models"
+)
+```
+
+The MCMC diagnostics indicate satisfactory sampling performance across all three repetitions. All R-hat values are close to 1, all bulk effective sample sizes exceed 1,000, and all tail effective sample sizes exceed 100. Thus, the diagnostics of the final rating models do not indicate convergence problems.
+
+### Visualization
+
+We visualize the optimization process and the final rating estimates for each repetition. The blue curve represents the Gaussian process posterior mean, while the shaded area indicates the pointwise 95% credible interval. The dashed orange curve represents the UCB acquisition function. Vertical dotted lines indicate the next selected parameter value, and red points highlight newly evaluated configurations.
+
+```{r, echo=FALSE, results="asis", fig.height=6}
+for (i in seq_len(n_repetitions)) {
+
+  cat("\n\n#### Run ", i, "\n\n", sep = "")
+
+  # Load experiment results
+  history <- readRDS(
+    paste0("output/run_", i, "/history.rds")
+  )
+
+  final_ratings <- read.csv(
+    paste0("output/run_", i, "/final_ratings.csv")
+  )
+
+  # Collect GP predictions
+  predictions <- bind_rows(lapply(history, function(stage) {
+    stage$prediction %>%
+      mutate(Iteration = stage$iteration)
+  }))
+
+  # Collect estimated ratings
+  ratings <- bind_rows(lapply(history, function(stage) {
+    stage$ratings %>%
+      mutate(Iteration = stage$iteration)
+  }))
+
+  # Collect selected candidates
+  selected <- bind_rows(lapply(history, function(stage) {
+    data.frame(
+      Iteration = stage$iteration,
+      Slope = stage$next_slope
+    )
+  })) %>%
+    filter(!is.na(Slope))
+
+  # Identify newly evaluated configurations
+  new_points <- ratings %>%
+    mutate(Slope = round(Slope, 8)) %>%
+    inner_join(
+      selected %>%
+        mutate(
+          Iteration = Iteration + 1,
+          Slope = round(Slope, 8)
+        ),
+      by = c("Iteration", "Slope")
+    )
+
+  # Visualization of the optimization process
+  print(
+    ggplot(predictions, aes(x = Slope)) +
+      geom_ribbon(
+        aes(
+          ymin = Mean - 1.96 * SD,
+          ymax = Mean + 1.96 * SD
+        ),
+        fill = "steelblue",
+        alpha = 0.2
+      ) +
+      geom_line(
+        aes(y = Mean, color = "GP mean"),
+        linewidth = 0.8
+      ) +
+      geom_line(
+        aes(y = UCB, color = "UCB"),
+        linetype = "dashed"
+      ) +
+      geom_point(
+        data = ratings,
+        aes(y = Mean),
+        size = 2
+      ) +
+      geom_point(
+        data = new_points,
+        aes(y = Mean),
+        color = "red",
+        size = 2
+      ) +
+      geom_vline(
+        data = selected,
+        aes(xintercept = Slope),
+        linetype = "dotted"
+      ) +
+      facet_wrap(~ Iteration, ncol = 2) +
+      scale_color_manual(
+        values = c(
+          "GP mean" = "steelblue",
+          "UCB" = "darkorange"
+        )
+      ) +
+      labs(
+        title = paste("Optimization process - Run", i),
+        x = "LMR slope",
+        y = "Elo rating",
+        color = NULL
+      ) +
+      theme_minimal() +
+      theme(legend.position = "bottom")
+  )
+
+  # Visualization of final rating estimates
+  print(
+    ggplot(final_ratings, aes(x = Slope, y = Mean)) +
+      geom_errorbar(
+        aes(
+          ymin = Mean - 1.96 * SD,
+          ymax = Mean + 1.96 * SD
+        ),
+        width = 0.015
+      ) +
+      geom_point(size = 3, color = "steelblue") +
+      geom_vline(
+        xintercept = default_slope,
+        linetype = "dashed"
+      ) +
+      labs(
+        title = paste("Final rating estimates - Run", i),
+        x = "LMR slope",
+        y = "Estimated Elo rating"
+      ) +
+      theme_minimal()
+  )
+
+  # Final rating table
+  print(
+    knitr::kable(
+      final_ratings,
+      digits = 3,
+      row.names = FALSE,
+      caption = paste("Final Elo rating estimates - Run", i)
+    )
+  )
+
+  cat("\n\n")
+}
+```
+
+### Final Evaluation
+
+To assess the improvement over the default configuration, we compute the posterior distribution of the Elo rating difference between the highest-rated configuration and the default. For each repetition, we report the posterior mean improvement, the probability of improvement, and the corresponding 95% credible interval.
+
+```{r}
+evaluation <- bind_rows(lapply(seq_len(n_repetitions), function(i) {
+
+  history <- readRDS(
+    paste0("output/run_", i, "/history.rds")
+  )
+
+  rating_draws <- tail(history, 1)[[1]]$rating_draws
+
+  best_slope <- names(which.max(colMeans(rating_draws)))
+
+  elo_difference <- rating_draws[, best_slope] -
+    rating_draws[, as.character(default_slope)]
+
+  ci <- quantile(elo_difference, c(0.025, 0.975))
+
+  data.frame(
+    Run = i,
+    Best_slope = as.numeric(best_slope),
+    Elo_gain = mean(elo_difference),
+    P_improvement = mean(elo_difference > 0),
+    CI_lower = unname(ci[1]),
+    CI_upper = unname(ci[2])
+  )
+}))
+```
+
+```{r, echo=FALSE}
+knitr::kable(
+  evaluation,
+  digits = 3,
+  row.names = FALSE,
+  caption = "Estimated improvement over the default configuration"
+)
+```
+
+## Conclusion
+
+The results of the three independent optimization runs indicate that Bayesian optimization successfully identifies LMR slope configurations that improve the playing strength of SchachMaus compared to the default configuration.
+
+Although the exact location of the estimated optimum varies across repetitions, all three runs identify their best configurations within the interval [0.610, 0.790]. The estimated improvements range from approximately 103 to 119 Elo, with all corresponding 95% credible intervals lying entirely above zero.
+
+In particular, an LMR slope of 0.75 consistently performs well across all three repetitions and achieves the highest estimated rating among the five initial configurations in each run. We therefore consider this value a reasonable final parameter choice.
+
+These results refine the findings from the manual tuning experiments in Task 6. However, the limited number of games, the short time control, and the uncertainty in the estimated ratings prevent us from identifying an exact global optimum. Furthermore, the selected configurations have not been independently validated.
+
+Overall, Bayesian optimization provides a systematic approach to identifying promising parameter configurations without exhaustively evaluating the entire search space.
